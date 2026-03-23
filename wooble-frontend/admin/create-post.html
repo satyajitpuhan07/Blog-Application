@@ -8,7 +8,7 @@
   <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
   <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body class="admin-page">
 
 <div class="admin-layout">
 
@@ -19,18 +19,18 @@
   <main class="admin-main">
 
     <!-- Page Header -->
-    <div class="admin-header flex justify-between items-center">
-      <div>
-        <h1>New Post</h1>
-        <p>Create and publish a new blog post</p>
-      </div>
-      <a href="posts.html" class="btn btn-ghost">← Back to Posts</a>
-    </div>
+    <div class="admin-header" style="display:flex; justify-content:space-between; align-items:center;">
+  <div>
+    <h1>New Post</h1>
+    <p>Create and publish a new blog post</p>
+  </div>
+  <a href="posts.html" class="btn btn-outline btn-sm">← Back to Posts</a>
+</div>
 
     <!-- Form Card -->
     <div style="background:white; border-radius:var(--radius);
-                border:1px solid var(--border);
-                padding:2rem; max-width:860px;">
+            border:1px solid var(--border);
+            padding:2rem; max-width:100%;">
 
       <!-- Alert -->
       <div id="alert"></div>
