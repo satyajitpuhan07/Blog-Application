@@ -25,25 +25,59 @@ body {
   color: var(--text-dark);
   line-height: 1.6;
 }
+body:not(.admin-page) {
+  padding-top: 78px;
+}
 
 a { text-decoration: none; color: inherit; }
 
 /* ── Navbar ─────────────────────────────────────────────── */
 .navbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  background: rgba(255,255,255,0.95);
+  background: rgba(255,255,255,0.98);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  padding: 0 2rem;
-  height: 64px;
+  padding: 0 2.5rem;
+  height: 78px;
   display: flex; align-items: center; justify-content: space-between;
 }
 .navbar-brand { display: flex; align-items: center; gap: 10px; }
 .navbar-brand span { font-size: 1.2rem; font-weight: 800; color: var(--blue-main); }
-.navbar-links { display: flex; align-items: center; gap: 1.5rem; }
-.navbar-links a { font-size: 0.9rem; font-weight: 500; color: var(--text-mid); transition: color 0.2s; }
-.navbar-links a:hover, .navbar-links a.active { color: var(--blue-mid); }
+.navbar-links { display: flex; align-items: center; gap: 4rem; }
+.navbar-links a {
+  font-size: 19px; font-weight: 500;
+  color: var(--text-dark);
+  transition: color 0.2s ease;
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+  display: inline-block;
+}
+.navbar-links a:hover {
+  font-size: 21px;
+  transition: all 0.3s ease;
+}
+.navbar-links a.active {
+  color: var(--blue-mid);
+  border-bottom: 3px solid var(--blue-mid);
+}
 .navbar-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+/* Pill shaped Get Started button */
+.navbar-actions .btn-primary {
+  border-radius: 999px;
+  padding: 0.55rem 1.5rem;
+}
+
+/* Sign In link style */
+.navbar-actions .btn-ghost {
+  color: var(--text-dark);
+  font-weight: 500;
+  background: none;
+}
+.navbar-actions .btn-ghost:hover {
+  color: var(--blue-mid);
+  background: none;
+}
 
 /* ── Buttons ─────────────────────────────────────────────── */
 .btn {
@@ -68,7 +102,7 @@ a { text-decoration: none; color: inherit; }
 .btn-danger:hover { background: #dc2626; }
 .btn-success { background: #10b981; color: white; }
 .btn-success:hover { background: #059669; }
-.btn-sm { padding: 0.35rem 0.85rem; font-size: 0.8rem; }
+.btn-sm { padding: 0.35rem 0.85rem; font-size: 19px; }
 .btn-lg { padding: 0.75rem 1.75rem; font-size: 1rem; }
 
 /* ── Cards ───────────────────────────────────────────────── */
@@ -217,7 +251,7 @@ textarea.form-control { resize: vertical; min-height: 120px; }
 }
 
 /* ── Admin Sidebar ───────────────────────────────────────── */
-.admin-layout { display: flex; min-height: 100vh; }
+.admin-layout { display: flex; min-height: 100vh; margin-top: 0 !important; }
 .sidebar {
   width: 240px; background: var(--blue-dark); color: white;
   position: fixed; top: 0; left: 0; height: 100vh;
@@ -253,7 +287,11 @@ textarea.form-control { resize: vertical; min-height: 120px; }
 }
 .admin-main {
   margin-left: 240px; flex: 1;
-  padding: 2rem; background: var(--bg); min-height: 100vh;
+  padding: 2rem;
+  padding-top: 2rem;
+  background: var(--bg);
+  min-height: 100vh;
+  margin-top: 0;
 }
 .admin-header { margin-bottom: 2rem; }
 .admin-header h1 { font-size: 1.6rem; font-weight: 800; color: var(--text-dark); }
@@ -449,7 +487,7 @@ tr:hover td { background: #f8fafc; }
 .mobile-menu {
   display: none;
   position: fixed;
-  top: 64px;
+  top: 78px;
   left: 0;
   right: 0;
   background: white;
@@ -503,5 +541,5 @@ tr:hover td { background: #f8fafc; }
 
 @media (max-width: 768px) {
   .admin-topbar  { display: block !important; }
-  .admin-main    { margin-left: 0 !important; padding-top: 72px !important; }
+  .admin-main    { margin-left: 0 !important; padding-top: 72px !important; margin-top: 0 !important; }
 }
