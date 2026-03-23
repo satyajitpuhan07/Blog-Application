@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>My Profile | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="navbar"></div>
+
+<section class="section">
+  <div class="container" style="max-width:640px;">
+
+    <h1 style="font-size:1.6rem; font-weight:800; margin-bottom:0.25rem;">
+      My Profile
+    </h1>
+    <p style="color:var(--text-mid); margin-bottom:2rem;">
+      Your account information
+    </p>
+
+    <!-- Profile Card (loaded dynamically) -->
+    <div id="profile-card">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Footer -->
+<div id="footer"></div>
+
+<script src="js/api.js"></script>
+<script>
+  // Inject navbar and footer
+  document.getElementById('navbar').innerHTML = renderNavbar('');
+  document.getElementById('footer').innerHTML = renderFooter();
+
+  // Redirect to login if not logged in
+  if (!isLoggedIn()) window.location.href = 'login.html';
+
+  async function loadProfile() {
+    const res = await api('/auth/me.php', 'GET', null, true);
+    const el  = document.getElementById('profile-card');
+
+    if (!res.success) {
+      el.innerHTML = `
+        <div class="alert alert-error">${res.message}</div>`;
+      return;
+    }
+
+    const u = res.data;
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-body">
+
+          <!-- Avatar and Name -->
+          <div style="display:flex; align-items:center;
+                      gap:1.25rem; margin-bottom:1.75rem;">
+            <div style="width:72px; height:72px; border-radius:50%;
+                        background:var(--blue-main); color:white;
+                        display:flex; align-items:center; justify-content:center;
+                        font-size:2rem; font-weight:800; flex-shrink:0;">
+              ${u.name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--text-dark);">
+                ${u.name}
+              </div>
+              <span class="status-badge status-${u.role}"
+                    style="margin-top:0.25rem; display:inline-block;">
+                ${u.role}
+              </span>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <!-- Info Fields -->
+          <div style="display:grid; gap:1.25rem; margin-top:1.25rem;">
+
+            <div>
+              <div style="font-size:0.75rem; font-weight:700;
+                          color:var(--text-light); text-transform:uppercase;
+                          letter-spacing:0.05em; margin-bottom:0.25rem;">
+                Email
+              </div>
+              <div style="font-size:0.95rem; color:var(--text-dark);">
+                ${u.email}
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:0.75rem; font-weight:700;
+                          color:var(--text-light); text-transform:uppercase;
+                          letter-spacing:0.05em; margin-bottom:0.25rem;">
+                Role
+              </div>
+              <div style="font-size:0.95rem; color:var(--text-dark);">
+                ${u.role.charAt(0).toUpperCase() + u.role.slice(1)}
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:0.75rem; font-weight:700;
+                          color:var(--text-light); text-transform:uppercase;
+                          letter-spacing:0.05em; margin-bottom:0.25rem;">
+                Member Since
+              </div>
+              <div style="font-size:0.95rem; color:var(--text-dark);">
+                ${formatDate(u.created_at)}
+              </div>
+            </div>
+
+          </div>
+
+          <hr class="divider">
+
+          <!-- Action Buttons -->
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+            ${isAdmin()
+              ? `<a href="admin/dashboard.html" class="btn btn-primary">
+                   Go to Admin Panel
+                 </a>`
+              : ''}
+            <a href="blog.html" class="btn btn-outline">Browse Blog</a>
+            <button class="btn btn-ghost"
+                    style="color:#ef4444;"
+                    onclick="logout()">
+              Sign Out
+            </button>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+
+  loadProfile();
+</script>
+</body>
+</html>

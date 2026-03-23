@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>Post | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="navbar"></div>
+
+<!-- Main Content (loaded dynamically) -->
+<div id="app"></div>
+
+<!-- Footer -->
+<div id="footer"></div>
+
+<script src="js/api.js"></script>
+<script>
+  // Inject navbar and footer
+  document.getElementById('navbar').innerHTML = renderNavbar('blog');
+  document.getElementById('footer').innerHTML = renderFooter();
+
+  // Get slug from URL e.g. post.html?slug=my-first-post
+  const slug = new URLSearchParams(window.location.search).get('slug');
+
+  // Redirect to blog if no slug provided
+  if (!slug) window.location.href = 'blog.html';
+
+  // ── Load Post ────────────────────────────────────────────
+  async function loadPost() {
+    const app = document.getElementById('app');
+
+    // Show spinner while loading
+    app.innerHTML = `<div class="loading-center"><div class="spinner"></div></div>`;
+
+    const res = await api(`/blog/post.php?slug=${slug}`);
+
+    // Post not found
+    if (!res.success) {
+      app.innerHTML = `
+        <div class="container section text-center">
+          <div style="font-size:3rem; margin-bottom:1rem;">😕</div>
+          <h2 style="font-size:1.5rem; font-weight:700; margin-bottom:0.5rem;">
+            Post not found
+          </h2>
+          <p style="color:var(--text-mid); margin-bottom:1.5rem;">
+            This post may have been removed or does not exist.
+          </p>
+          <a href="blog.html" class="btn btn-primary">← Back to Blog</a>
+        </div>`;
+      return;
+    }
+
+    const post = res.data;
+
+    // Update browser tab title
+    document.title = `${post.title} — Wooble`;
+
+    app.innerHTML = `
+      <div class="container" style="max-width:800px; padding:2.5rem 1.5rem;">
+
+        <!-- Breadcrumb -->
+        <div style="font-size:0.8rem; color:var(--text-light); margin-bottom:1.5rem;">
+          <a href="index.html" style="color:var(--blue-mid);">Home</a>
+          <span style="margin:0 0.5rem;">›</span>
+          <a href="blog.html" style="color:var(--blue-mid);">Blog</a>
+          <span style="margin:0 0.5rem;">›</span>
+          ${post.title}
+        </div>
+
+        <!-- Post Image -->
+        ${post.image ? `
+          <div style="margin-bottom:1.5rem;">
+            <img src="http://localhost/Wooble_Blog_Api/${post.image}"
+                 alt="${post.title}"
+                 style="width:100%; max-height:400px;
+                        object-fit:cover; border-radius:var(--radius);" />
+          </div>
+        ` : ''}
+
+        <!-- Post Header -->
+        <div style="margin-bottom:2rem;">
+          ${post.tag_name
+            ? `<span class="tag-badge" style="margin-bottom:0.75rem; display:inline-block;">
+                ${post.tag_name}
+               </span>`
+            : ''}
+          <h1 style="font-size:clamp(1.75rem,4vw,2.5rem); font-weight:800;
+                     line-height:1.2; color:var(--blue-dark); margin-bottom:1rem;">
+            ${post.title}
+          </h1>
+          <div style="display:flex; align-items:center; gap:1.25rem;
+                      color:var(--text-mid); font-size:0.875rem; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:0.4rem;">
+              <div style="width:32px; height:32px; border-radius:50%;
+                          background:var(--blue-main); color:white;
+                          display:flex; align-items:center; justify-content:center;
+                          font-weight:700; font-size:0.8rem;">
+                ${post.author_name?.charAt(0).toUpperCase()}
+              </div>
+              ${post.author_name}
+            </div>
+            <span>•</span>
+            <span>${formatDate(post.created_at)}</span>
+            <span>•</span>
+            <span>${post.comments?.length || 0} comments</span>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- Post Body -->
+        <div class="post-content" style="margin:2rem 0;">
+          ${post.body}
+        </div>
+
+        <hr class="divider">
+
+        <!-- Related Posts -->
+        ${post.related_posts?.length ? `
+          <div style="margin:2rem 0;">
+            <h3 style="font-size:1.1rem; font-weight:700;
+                       margin-bottom:1rem; color:var(--text-dark);">
+              Related Posts
+            </h3>
+            <div style="display:grid;
+                        grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+                        gap:1rem;">
+              ${post.related_posts.map(r => `
+                <a href="post.html?slug=${r.slug}"
+                   class="card"
+                   style="padding:1rem; text-decoration:none; display:block;">
+                  <div style="font-size:0.85rem; font-weight:600;
+                              color:var(--text-dark); line-height:1.4;">
+                    ${r.title}
+                  </div>
+                  <div style="font-size:0.75rem; color:var(--text-light); margin-top:0.4rem;">
+                    ${formatDate(r.created_at)}
+                  </div>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+          <hr class="divider">
+        ` : ''}
+
+        <!-- Comments Section -->
+        <div style="margin:2rem 0;">
+          <h3 style="font-size:1.2rem; font-weight:700;
+                     margin-bottom:1.25rem; color:var(--text-dark);">
+            Comments (${post.comments?.length || 0})
+          </h3>
+
+          ${post.comments?.length
+            ? post.comments.map(c => `
+                <div style="display:flex; gap:1rem; margin-bottom:1.25rem;
+                            padding-bottom:1.25rem; border-bottom:1px solid var(--border);">
+                  <div class="comment-avatar">
+                    ${c.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style="font-weight:600; font-size:0.9rem;">
+                      ${c.name}
+                      <span style="color:var(--text-light); font-weight:400; font-size:0.78rem;">
+                        • ${formatDate(c.created_at)}
+                      </span>
+                    </div>
+                    <div style="font-size:0.875rem; color:var(--text-mid); margin-top:0.3rem;">
+                      ${c.message}
+                    </div>
+                  </div>
+                </div>
+              `).join('')
+            : `<p style="color:var(--text-light); font-size:0.875rem;">
+                 No comments yet. Be the first to comment!
+               </p>`
+          }
+        </div>
+
+        <!-- Comment Form -->
+        <div style="background:var(--bg); border-radius:var(--radius);
+                    padding:1.5rem; border:1px solid var(--border);">
+          <h3 style="font-size:1rem; font-weight:700; margin-bottom:1.25rem;">
+            Leave a Comment
+          </h3>
+          <div id="comment-alert"></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">Your Name *</label>
+              <input id="c-name" class="form-control" placeholder="John Doe" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Your Email *</label>
+              <input id="c-email" class="form-control"
+                     type="email" placeholder="john@example.com" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message *</label>
+            <textarea id="c-message" class="form-control"
+                      placeholder="Write your comment..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitComment('${post.id}')">
+            Post Comment
+          </button>
+          <p style="font-size:0.75rem; color:var(--text-light); margin-top:0.75rem;">
+            Your comment will be reviewed before publishing.
+          </p>
+        </div>
+
+      </div>
+    `;
+  }
+
+  // ── Submit Comment ───────────────────────────────────────
+  async function submitComment(postId) {
+    const name     = document.getElementById('c-name').value.trim();
+    const email    = document.getElementById('c-email').value.trim();
+    const message  = document.getElementById('c-message').value.trim();
+    const alertEl  = document.getElementById('comment-alert');
+
+    // Validate
+    if (!name || !email || !message) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">All fields are required.</div>`;
+      return;
+    }
+
+    const res = await api('/comments/index.php', 'POST', {
+      post_id: parseInt(postId),
+      name,
+      email,
+      message
+    });
+
+    if (res.success) {
+      alertEl.innerHTML = `
+        <div class="alert alert-success">
+          ✅ Comment submitted! It will appear after approval.
+        </div>`;
+      // Clear form
+      document.getElementById('c-name').value    = '';
+      document.getElementById('c-email').value   = '';
+      document.getElementById('c-message').value = '';
+    } else {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">${res.message}</div>`;
+    }
+  }
+
+  loadPost();
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <title>Tags | Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header">
+      <h1>Tags</h1>
+      <p>Manage blog post tags</p>
+    </div>
+
+    <!-- Create Tag Form -->
+    <div style="background:white; border-radius:var(--radius);
+                border:1px solid var(--border);
+                padding:1.5rem; max-width:480px; margin-bottom:2rem;">
+
+      <h3 style="font-size:1rem; font-weight:700; margin-bottom:1rem;">
+        Create New Tag
+      </h3>
+
+      <!-- Alert -->
+      <div id="tag-alert"></div>
+
+      <!-- Input + Button -->
+      <div style="display:flex; gap:0.75rem;">
+        <input id="tag-name" class="form-control"
+               placeholder="e.g. Career Tips"
+               style="flex:1;" />
+        <button class="btn btn-primary" onclick="createTag()">
+          Add Tag
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Tags Table -->
+    <div class="table-wrap" style="max-width:640px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tag Name</th>
+            <th>Post Count</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tags-table">
+          <tr>
+            <td colspan="3" style="text-align:center; padding:2rem;">
+              <div class="spinner" style="margin:0 auto;"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  // Protect this page
+  requireAdminAuth();
+
+  // Inject sidebar
+  document.getElementById('sidebar').innerHTML = renderSidebar('tags');
+
+  // ── Load Tags ───────────────────────────────────────────
+  async function loadTags() {
+    const res   = await api('/tags/index.php');
+    const tbody = document.getElementById('tags-table');
+
+    if (!res.success) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3"
+              style="text-align:center; color:red; padding:2rem;">
+            ${res.message}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Empty state
+    if (!res.data.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3"
+              style="text-align:center; color:var(--text-light); padding:2rem;">
+            No tags yet. Create one above!
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Render tag rows
+    tbody.innerHTML = res.data.map(t => `
+      <tr>
+        <td style="font-weight:600;">
+          <span class="tag-badge">${t.name}</span>
+        </td>
+        <td>${t.post_count} post${t.post_count !== 1 ? 's' : ''}</td>
+        <td>
+          <button class="btn btn-danger btn-sm"
+                  onclick="deleteTag(${t.id}, '${t.name}')">
+            Delete
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Create Tag ──────────────────────────────────────────
+  async function createTag() {
+    const name    = document.getElementById('tag-name').value.trim();
+    const alertEl = document.getElementById('tag-alert');
+
+    // Validate
+    if (!name) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">
+          Tag name is required.
+        </div>`;
+      return;
+    }
+
+    const res = await api('/tags/index.php', 'POST', { name }, true);
+
+    if (res.success) {
+      showToast('Tag created!');
+      document.getElementById('tag-name').value = '';
+      alertEl.innerHTML = '';
+      loadTags();
+    } else {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">${res.message}</div>`;
+    }
+  }
+
+  // ── Delete Tag ──────────────────────────────────────────
+  async function deleteTag(id, name) {
+    if (!await confirmDialog(
+      `Delete tag "${name}"? Posts using this tag will become untagged.`
+    )) return;
+
+    const res = await api(`/tags/index.php?id=${id}`, 'DELETE', null, true);
+
+    showToast(
+      res.success ? 'Tag deleted' : res.message,
+      res.success ? 'success'     : 'error'
+    );
+
+    if (res.success) loadTags();
+  }
+
+  // Allow pressing Enter to create tag
+  document.getElementById('tag-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') createTag();
+  });
+
+  // Initial load
+  loadTags();
+</script>
+</body>
+</html>

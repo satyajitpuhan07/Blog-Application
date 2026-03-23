@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>Page Not Found | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="navbar"></div>
+
+<div style="min-height:80vh; display:flex; align-items:center;
+            justify-content:center; text-align:center; padding:2rem;">
+  <div>
+
+    <!-- Big 404 Number -->
+    <div style="font-size:7rem; font-weight:900;
+                color:var(--blue-light); line-height:1;">
+      404
+    </div>
+
+    <!-- Heading -->
+    <h1 style="font-size:1.75rem; font-weight:800;
+               color:var(--blue-dark); margin-bottom:0.75rem;">
+      Page Not Found
+    </h1>
+
+    <!-- Message -->
+    <p style="color:var(--text-mid); margin-bottom:2rem;
+              max-width:400px; margin-left:auto; margin-right:auto;">
+      The page you are looking for does not exist
+      or has been moved.
+    </p>
+
+    <!-- Buttons -->
+    <div style="display:flex; gap:1rem; justify-content:center;">
+      <a href="index.html" class="btn btn-primary btn-lg">← Back to Home</a>
+      <a href="blog.html"  class="btn btn-outline btn-lg">Browse Blog</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- Footer -->
+<div id="footer"></div>
+
+<script src="js/api.js"></script>
+<script>
+  document.getElementById('navbar').innerHTML = renderNavbar('');
+  document.getElementById('footer').innerHTML = renderFooter();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>Blog - Proof of Work Platform for Careers | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="navbar"></div>
+
+<!-- Hero with Search -->
+<section class="hero" style="padding:3rem 2rem 2.5rem;">
+  <div style="position:relative; z-index:1;">
+    <h1 style="font-size:clamp(1.75rem,4vw,2.75rem);">Discover Inspiring Blogs</h1>
+    <p>Real stories, expert insights, and valuable knowledge from the Wooble community</p>
+    <div class="search-bar" style="max-width:480px; margin:0 auto;">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input id="search-input" class="form-control"
+             placeholder="Search posts..."
+             style="background:white; color:var(--text-dark);" />
+    </div>
+  </div>
+</section>
+
+<!-- Posts Section -->
+<section class="section">
+  <div class="container">
+
+    <!-- Tag Filter Buttons -->
+    <div id="tag-filters" style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-bottom:2rem;">
+      <button class="tag-badge active"
+              onclick="filterByTag(null, this)"
+              style="cursor:pointer; border:none;">
+        All Posts
+      </button>
+    </div>
+
+    <!-- Total Count -->
+    <div id="total-count"
+         style="font-size:0.875rem; color:var(--text-mid); margin-bottom:1.25rem;">
+    </div>
+
+    <!-- Posts Grid -->
+    <div id="posts-grid" class="blog-grid">
+      <div class="loading-center" style="grid-column:1/-1;">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination"></div>
+
+  </div>
+</section>
+
+<!-- Footer -->
+<div id="footer"></div>
+
+<script src="js/api.js"></script>
+<script>
+  // Inject navbar and footer
+  document.getElementById('navbar').innerHTML = renderNavbar('blog');
+  document.getElementById('footer').innerHTML = renderFooter();
+
+  // State variables
+  let currentPage = 1;
+  let activeTag   = null;
+  let searchTimer = null;
+
+  // Read tag_id from URL if coming from home page tag click
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('tag_id')) activeTag = parseInt(params.get('tag_id'));
+
+  // ── Load Tags ──────────────────────────────────────────
+  async function loadTags() {
+    const res = await api('/tags/index.php');
+    if (!res.success) return;
+
+    const container = document.getElementById('tag-filters');
+
+    res.data.forEach(t => {
+      const btn = document.createElement('button');
+      btn.className  = 'tag-badge' + (activeTag === t.id ? ' active' : '');
+      btn.style.cssText = 'cursor:pointer; border:none;';
+      btn.textContent   = `${t.name} (${t.post_count})`;
+      btn.onclick       = () => filterByTag(t.id, btn);
+      container.appendChild(btn);
+    });
+  }
+
+  // ── Filter by Tag ──────────────────────────────────────
+  function filterByTag(tagId, btn) {
+    activeTag   = tagId;
+    currentPage = 1;
+    document.querySelectorAll('#tag-filters .tag-badge')
+            .forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadPosts();
+  }
+
+  // ── Load Posts ─────────────────────────────────────────
+  async function loadPosts() {
+    const el     = document.getElementById('posts-grid');
+    const search = document.getElementById('search-input').value.trim();
+
+    // Show spinner while loading
+    el.innerHTML = `
+      <div class="loading-center" style="grid-column:1/-1;">
+        <div class="spinner"></div>
+      </div>`;
+
+    // Build API endpoint with filters
+    let endpoint = `/posts/index.php?page=${currentPage}`;
+    if (activeTag) endpoint += `&tag_id=${activeTag}`;
+    if (search)    endpoint += `&search=${encodeURIComponent(search)}`;
+
+    const res = await api(endpoint);
+
+    if (!res.success) {
+      el.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center;
+                    color:var(--text-mid); padding:3rem;">
+          Failed to load posts.
+        </div>`;
+      return;
+    }
+
+    // Show total count
+    document.getElementById('total-count').textContent =
+      `${res.data.total} post${res.data.total !== 1 ? 's' : ''} found`;
+
+    // Empty state
+    if (!res.data.posts.length) {
+      el.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:4rem;">
+          <div style="font-size:3rem; margin-bottom:1rem;">📭</div>
+          <p style="color:var(--text-mid);">
+            No posts found. Try a different search or tag.
+          </p>
+        </div>`;
+      renderPagination(0, 0);
+      return;
+    }
+
+    // Render post cards
+    el.innerHTML = res.data.posts.map(post => `
+      <div class="card blog-card"
+           onclick="window.location='post.html?slug=${post.slug}'">
+        ${post.image
+          ? `<img src="http://localhost/Wooble_Blog_Api/${post.image}"
+                  alt="${post.title}"
+                  class="blog-card-img"
+                  style="object-fit:cover;" />`
+          : `<div class="blog-card-img">📝</div>`
+        }
+        <div class="blog-card-body">
+          ${post.tag_name
+            ? `<span class="tag-badge">${post.tag_name}</span>`
+            : ''}
+          <div class="blog-card-title">${post.title}</div>
+          <div class="blog-card-excerpt">${post.excerpt || ''}...</div>
+          <div class="blog-card-meta">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                 style="width:14px; height:14px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            ${post.author_name}
+            <span>•</span>
+            ${formatDate(post.created_at)}
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    renderPagination(res.data.page, res.data.total_pages);
+  }
+
+  // ── Render Pagination ──────────────────────────────────
+  function renderPagination(page, total) {
+    const el = document.getElementById('pagination');
+    if (total <= 1) { el.innerHTML = ''; return; }
+
+    let html = '<div class="pagination">';
+    if (page > 1) html += `<button class="page-btn" onclick="goPage(${page - 1})">←</button>`;
+    for (let i = 1; i <= total; i++) {
+      html += `<button class="page-btn ${i === page ? 'active' : ''}"
+                       onclick="goPage(${i})">${i}</button>`;
+    }
+    if (page < total) html += `<button class="page-btn" onclick="goPage(${page + 1})">→</button>`;
+    html += '</div>';
+
+    el.innerHTML = html;
+  }
+
+  function goPage(p) {
+    currentPage = p;
+    loadPosts();
+    window.scrollTo(0, 0);
+  }
+
+  // ── Search with debounce ───────────────────────────────
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      currentPage = 1;
+      loadPosts();
+    }, 500);
+  });
+
+  // Initial load
+  loadTags();
+  loadPosts();
+</script>
+</body>
+</html>

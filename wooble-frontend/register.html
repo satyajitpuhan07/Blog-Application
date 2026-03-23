@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>Register | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="background:linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-main) 100%);
+             min-height:100vh; display:flex; align-items:center;
+             justify-content:center; padding:1.5rem;">
+
+<div style="width:100%; max-width:480px;">
+
+  <!-- Brand -->
+  <div style="text-align:center; margin-bottom:2rem;">
+    <a href="index.html"
+       style="font-size:1.75rem; font-weight:800; color:white; letter-spacing:-0.5px;">
+      Wooble Blog
+    </a>
+    <p style="color:rgba(255,255,255,0.7); margin-top:0.4rem; font-size:0.9rem;">
+      Create your account
+    </p>
+  </div>
+
+  <!-- Card -->
+  <div style="background:white; border-radius:16px; padding:2.5rem;
+              box-shadow:0 20px 60px rgba(0,0,0,0.25);">
+
+    <!-- Alert -->
+    <div id="alert"></div>
+
+    <!-- Full Name -->
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input id="name" class="form-control"
+             type="text" placeholder="John Doe" />
+    </div>
+
+    <!-- Email -->
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input id="email" class="form-control"
+             type="email" placeholder="you@example.com" />
+    </div>
+
+    <!-- Password -->
+    <div class="form-group">
+      <label class="form-label">
+        Password
+        <span style="color:var(--text-light); font-weight:400;">
+          (min 6 characters)
+        </span>
+      </label>
+      <input id="password" class="form-control"
+             type="password" placeholder="Create a strong password" />
+    </div>
+
+    <!-- Confirm Password -->
+    <div class="form-group">
+      <label class="form-label">Confirm Password</label>
+      <input id="confirm" class="form-control"
+             type="password" placeholder="Re-enter your password" />
+    </div>
+
+    <!-- Submit Button -->
+    <button id="reg-btn" class="btn btn-primary"
+            style="width:100%; justify-content:center; padding:0.75rem;"
+            onclick="register()">
+      Create Account
+    </button>
+
+    <!-- Login Link -->
+    <div style="text-align:center; margin-top:1.25rem;
+                font-size:0.875rem; color:var(--text-mid);">
+      Already have an account?
+      <a href="login.html" style="color:var(--blue-mid); font-weight:600;">
+        Sign in →
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Back Link -->
+  <div style="text-align:center; margin-top:1.25rem;">
+    <a href="index.html"
+       style="color:rgba(255,255,255,0.7); font-size:0.85rem;">
+      ← Back to Home
+    </a>
+  </div>
+
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  // Redirect if already logged in
+  if (isLoggedIn()) window.location.href = 'index.html';
+
+  async function register() {
+    const name     = document.getElementById('name').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const confirm  = document.getElementById('confirm').value.trim();
+    const alertEl  = document.getElementById('alert');
+    const btn      = document.getElementById('reg-btn');
+
+    // Validate all fields
+    if (!name || !email || !password || !confirm) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">All fields are required.</div>`;
+      return;
+    }
+
+    // Check passwords match
+    if (password !== confirm) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">Passwords do not match.</div>`;
+      return;
+    }
+
+    // Check minimum length
+    if (password.length < 6) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">
+          Password must be at least 6 characters.
+        </div>`;
+      return;
+    }
+
+    // Show loading state
+    btn.disabled    = true;
+    btn.textContent = 'Creating account...';
+
+    const res = await api('/auth/register.php', 'POST', {
+      name, email, password
+    });
+
+    // Reset button
+    btn.disabled    = false;
+    btn.textContent = 'Create Account';
+
+    if (res.success) {
+      alertEl.innerHTML = `
+        <div class="alert alert-success">
+          ✅ Account created! Redirecting to login...
+        </div>`;
+      setTimeout(() => window.location.href = 'login.html', 1500);
+    } else {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">${res.message}</div>`;
+    }
+  }
+
+  // Allow pressing Enter to submit
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') register();
+  });
+</script>
+</body>
+</html>

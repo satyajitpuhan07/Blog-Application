@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <title>Posts | Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header flex justify-between items-center">
+      <div>
+        <h1>Posts</h1>
+        <p>Manage all your blog posts</p>
+      </div>
+      <a href="create-post.html" class="btn btn-primary">+ New Post</a>
+    </div>
+
+    <!-- Filters Row -->
+    <div style="display:flex; gap:0.75rem; margin-bottom:1.25rem; flex-wrap:wrap; align-items:center;">
+
+      <!-- Status Filter Buttons -->
+      <button class="tag-badge active"
+              onclick="filterStatus(null, this)"
+              style="cursor:pointer; border:none;">
+        All
+      </button>
+      <button class="tag-badge"
+              onclick="filterStatus('published', this)"
+              style="cursor:pointer; border:none;">
+        Published
+      </button>
+      <button class="tag-badge"
+              onclick="filterStatus('draft', this)"
+              style="cursor:pointer; border:none;">
+        Draft
+      </button>
+      <button class="tag-badge"
+              onclick="filterStatus('deleted', this)"
+              style="cursor:pointer; border:none;">
+        Deleted
+      </button>
+
+      <!-- Search -->
+      <div class="search-bar" style="margin-left:auto;">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input id="search-input" class="form-control"
+               placeholder="Search posts..."
+               style="width:220px;" />
+      </div>
+
+    </div>
+
+    <!-- Posts Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Tag</th>
+            <th>Status</th>
+            <th>Author</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="posts-table">
+          <tr>
+            <td colspan="6" style="text-align:center; padding:2rem;">
+              <div class="spinner" style="margin:0 auto;"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination"></div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  // Protect this page
+  requireAdminAuth();
+
+  // Inject sidebar
+  document.getElementById('sidebar').innerHTML = renderSidebar('posts');
+
+  // State
+  let currentPage  = 1;
+  let activeStatus = null;
+  let searchTimer  = null;
+
+  // ── Filter by Status ────────────────────────────────────
+  function filterStatus(status, btn) {
+    activeStatus = status;
+    currentPage  = 1;
+    document.querySelectorAll('.tag-badge')
+            .forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadPosts();
+  }
+
+  // ── Load Posts ──────────────────────────────────────────
+  async function loadPosts() {
+    const search = document.getElementById('search-input').value.trim();
+    const tbody  = document.getElementById('posts-table');
+
+    // Show spinner
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align:center; padding:2rem;">
+          <div class="spinner" style="margin:0 auto;"></div>
+        </td>
+      </tr>`;
+
+    // Build endpoint
+    let endpoint = `/admin/posts.php?page=${currentPage}`;
+    if (activeStatus) endpoint += `&status=${activeStatus}`;
+    if (search)       endpoint += `&search=${encodeURIComponent(search)}`;
+
+    const res = await api(endpoint, 'GET', null, true);
+
+    if (!res.success) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:red; padding:2rem;">
+            ${res.message}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Empty state
+    if (!res.data.posts.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:var(--text-light); padding:2rem;">
+            No posts found.
+          </td>
+        </tr>`;
+      document.getElementById('pagination').innerHTML = '';
+      return;
+    }
+
+    // Render rows
+    tbody.innerHTML = res.data.posts.map(p => `
+      <tr>
+        <td style="font-weight:600; max-width:240px;">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${p.title}
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-light);">
+            ${p.slug}
+          </div>
+        </td>
+        <td>
+          ${p.tag_name
+            ? `<span class="tag-badge">${p.tag_name}</span>`
+            : '—'}
+        </td>
+        <td>
+          <span class="status-badge status-${p.status}">
+            ${p.status}
+          </span>
+        </td>
+        <td>${p.author_name}</td>
+        <td>${formatDate(p.created_at)}</td>
+        <td>
+          <div style="display:flex; gap:0.4rem;">
+            <a href="edit-post.html?id=${p.id}"
+               class="btn btn-outline btn-sm">
+              Edit
+            </a>
+            ${p.status !== 'deleted'
+              ? `<button class="btn btn-danger btn-sm"
+                         onclick="deletePost(${p.id})">
+                   Delete
+                 </button>`
+              : `<button class="btn btn-success btn-sm"
+                         onclick="restorePost(${p.id})">
+                   Restore
+                 </button>`
+            }
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    renderPagination(res.data.page, res.data.total_pages);
+  }
+
+  // ── Pagination ──────────────────────────────────────────
+  function renderPagination(page, total) {
+    const el = document.getElementById('pagination');
+    if (total <= 1) { el.innerHTML = ''; return; }
+
+    let html = '<div class="pagination">';
+    if (page > 1) {
+      html += `<button class="page-btn" onclick="goPage(${page - 1})">←</button>`;
+    }
+    for (let i = 1; i <= total; i++) {
+      html += `<button class="page-btn ${i === page ? 'active' : ''}"
+                       onclick="goPage(${i})">${i}</button>`;
+    }
+    if (page < total) {
+      html += `<button class="page-btn" onclick="goPage(${page + 1})">→</button>`;
+    }
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  function goPage(p) { currentPage = p; loadPosts(); }
+
+  // ── Delete Post (Soft Delete) ───────────────────────────
+  async function deletePost(id) {
+    if (!await confirmDialog('Are you sure you want to delete this post?')) return;
+
+    const res = await api(`/admin/posts.php?id=${id}`, 'DELETE', null, true);
+    showToast(
+      res.success ? 'Post deleted'  : res.message,
+      res.success ? 'success'       : 'error'
+    );
+    if (res.success) loadPosts();
+  }
+
+  // ── Restore Deleted Post ────────────────────────────────
+  async function restorePost(id) {
+    const res = await api(`/admin/posts.php?id=${id}&restore=1`, 'PUT', null, true);
+    showToast(
+      res.success ? 'Post restored' : res.message,
+      res.success ? 'success'       : 'error'
+    );
+    if (res.success) loadPosts();
+  }
+
+  // ── Search with debounce ────────────────────────────────
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      currentPage = 1;
+      loadPosts();
+    }, 500);
+  });
+
+  // Initial load
+  loadPosts();
+</script>
+</body>
+</html>

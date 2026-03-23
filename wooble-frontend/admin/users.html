@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <title>Users | Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header flex justify-between items-center">
+      <div>
+        <h1>Users</h1>
+        <p>Manage all registered users</p>
+      </div>
+      <!-- Search -->
+      <div class="search-bar">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input id="search-input" class="form-control"
+               placeholder="Search by name or email..."
+               style="width:260px;" />
+      </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Posts</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="users-table">
+          <tr>
+            <td colspan="6" style="text-align:center; padding:2rem;">
+              <div class="spinner" style="margin:0 auto;"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  // Protect this page
+  requireAdminAuth();
+
+  // Inject sidebar
+  document.getElementById('sidebar').innerHTML = renderSidebar('users');
+
+  // Get currently logged in admin
+  const currentUser = getUser();
+  let searchTimer   = null;
+
+  // ── Load Users ──────────────────────────────────────────
+  async function loadUsers() {
+    const search = document.getElementById('search-input').value.trim();
+    const tbody  = document.getElementById('users-table');
+
+    // Build endpoint
+    let endpoint = '/users/index.php';
+    if (search) endpoint += `?search=${encodeURIComponent(search)}`;
+
+    const res = await api(endpoint, 'GET', null, true);
+
+    if (!res.success) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:red; padding:2rem;">
+            ${res.message}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Empty state
+    if (!res.data.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:var(--text-light); padding:2rem;">
+            No users found.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Render user rows
+    tbody.innerHTML = res.data.map(u => `
+      <tr>
+
+        <!-- Name + Avatar -->
+        <td>
+          <div style="display:flex; align-items:center; gap:0.65rem;">
+            <div style="width:32px; height:32px; border-radius:50%;
+                        background:var(--blue-main); color:white;
+                        display:flex; align-items:center; justify-content:center;
+                        font-weight:700; font-size:0.8rem; flex-shrink:0;">
+              ${u.name.charAt(0).toUpperCase()}
+            </div>
+            <span style="font-weight:600;">${u.name}</span>
+            ${u.id == currentUser?.user_id
+              ? `<span style="font-size:0.7rem; background:#dbeafe;
+                              color:#1e40af; padding:0.1rem 0.5rem;
+                              border-radius:999px; font-weight:600;">
+                   You
+                 </span>`
+              : ''}
+          </div>
+        </td>
+
+        <!-- Email -->
+        <td style="font-size:0.875rem; color:var(--text-mid);">
+          ${u.email}
+        </td>
+
+        <!-- Role Badge -->
+        <td>
+          <span class="status-badge status-${u.role}">
+            ${u.role}
+          </span>
+        </td>
+
+        <!-- Post Count -->
+        <td>${u.post_count}</td>
+
+        <!-- Joined Date -->
+        <td style="font-size:0.8rem; color:var(--text-light);">
+          ${formatDate(u.created_at)}
+        </td>
+
+        <!-- Actions -->
+        <td>
+          ${u.id != currentUser?.user_id
+            ? `<div style="display:flex; gap:0.4rem;">
+                 <button class="btn btn-outline btn-sm"
+                         onclick="changeRole(${u.id}, '${u.role}')">
+                   ${u.role === 'admin' ? 'Make User' : 'Make Admin'}
+                 </button>
+                 <button class="btn btn-danger btn-sm"
+                         onclick="deleteUser(${u.id}, '${u.name}')">
+                   Delete
+                 </button>
+               </div>`
+            : `<span style="font-size:0.75rem; color:var(--text-light);">
+                 Your account
+               </span>`
+          }
+        </td>
+
+      </tr>
+    `).join('');
+  }
+
+  // ── Change User Role ────────────────────────────────────
+  async function changeRole(id, currentRole) {
+    const newRole = currentRole === 'admin' ? 'user' : 'admin';
+
+    if (!await confirmDialog(
+      `Change this user's role to "${newRole}"?`
+    )) return;
+
+    const res = await api(
+      `/users/index.php?id=${id}`,
+      'PUT',
+      { role: newRole },
+      true
+    );
+
+    showToast(
+      res.success ? `Role changed to ${newRole}` : res.message,
+      res.success ? 'success'                     : 'error'
+    );
+
+    if (res.success) loadUsers();
+  }
+
+  // ── Delete User ─────────────────────────────────────────
+  async function deleteUser(id, name) {
+    if (!await confirmDialog(
+      `Delete user "${name}"? This cannot be undone.`
+    )) return;
+
+    const res = await api(
+      `/users/index.php?id=${id}`,
+      'DELETE', null, true
+    );
+
+    showToast(
+      res.success ? 'User deleted' : res.message,
+      res.success ? 'success'      : 'error'
+    );
+
+    if (res.success) loadUsers();
+  }
+
+  // ── Search with debounce ────────────────────────────────
+  document.getElementById('search-input').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadUsers, 500);
+  });
+
+  // Initial load
+  loadUsers();
+</script>
+</body>
+</html>

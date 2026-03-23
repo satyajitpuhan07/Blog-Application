@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <title>Admin Dashboard | Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header">
+      <h1>Dashboard</h1>
+      <p>Welcome back! Here's what's happening on your blog.</p>
+    </div>
+
+    <!-- Stat Cards -->
+    <div id="stats" class="stat-grid">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Recent Posts Table -->
+    <div style="margin-top:2rem;">
+      <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;">
+        Recent Posts
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Status</th>
+              <th>Author</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recent-posts">
+            <tr>
+              <td colspan="5" style="text-align:center; padding:2rem;">
+                <div class="spinner" style="margin:0 auto;"></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  // Protect this page — admin only
+  requireAdminAuth();
+
+  // Inject sidebar
+  document.getElementById('sidebar').innerHTML = renderSidebar('dashboard');
+
+  async function loadDashboard() {
+    const res = await api('/admin/dashboard.php', 'GET', null, true);
+
+    if (!res.success) {
+      showToast('Failed to load dashboard', 'error');
+      return;
+    }
+
+    const d = res.data;
+
+    // Render stat cards
+    document.getElementById('stats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-icon">📝</div>
+        <div class="stat-value">${d.total_posts}</div>
+        <div class="stat-label">Total Posts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">${d.published_posts}</div>
+        <div class="stat-label">Published</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value">${d.draft_posts}</div>
+        <div class="stat-label">Drafts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value">${d.total_users}</div>
+        <div class="stat-label">Users</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏷️</div>
+        <div class="stat-value">${d.total_tags}</div>
+        <div class="stat-label">Tags</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💬</div>
+        <div class="stat-value">${d.pending_comments}</div>
+        <div class="stat-label">Pending Comments</div>
+      </div>
+    `;
+
+    // Render recent posts table
+    document.getElementById('recent-posts').innerHTML =
+      d.recent_posts.length
+        ? d.recent_posts.map(p => `
+            <tr>
+              <td style="font-weight:600;">${p.title}</td>
+              <td>
+                <span class="status-badge status-${p.status}">
+                  ${p.status}
+                </span>
+              </td>
+              <td>${p.author_name}</td>
+              <td>${formatDate(p.created_at)}</td>
+              <td>
+                <a href="edit-post.html?id=${p.id}"
+                   class="btn btn-outline btn-sm">
+                  Edit
+                </a>
+              </td>
+            </tr>
+          `).join('')
+        : `<tr>
+             <td colspan="5"
+                 style="text-align:center; color:var(--text-light); padding:2rem;">
+               No posts yet.
+               <a href="create-post.html" style="color:var(--blue-mid);">
+                 Create one →
+               </a>
+             </td>
+           </tr>`;
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

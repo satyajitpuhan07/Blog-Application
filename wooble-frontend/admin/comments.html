@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <title>Comments | Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header flex justify-between items-center">
+      <div>
+        <h1>Comments</h1>
+        <p>Moderate submitted comments</p>
+      </div>
+      <!-- Bulk Action Buttons -->
+      <div style="display:flex; gap:0.5rem;">
+        <button class="btn btn-success btn-sm"
+                onclick="bulkAction('approve')">
+          ✅ Approve Selected
+        </button>
+        <button class="btn btn-danger btn-sm"
+                onclick="bulkAction('delete')">
+          🗑 Delete Selected
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Filter -->
+    <div style="display:flex; gap:0.65rem; margin-bottom:1.25rem;">
+      <button class="tag-badge active"
+              onclick="filterStatus('pending', this)"
+              style="cursor:pointer; border:none;">
+        Pending
+      </button>
+      <button class="tag-badge"
+              onclick="filterStatus('approved', this)"
+              style="cursor:pointer; border:none;">
+        Approved
+      </button>
+      <button class="tag-badge"
+              onclick="filterStatus('deleted', this)"
+              style="cursor:pointer; border:none;">
+        Deleted
+      </button>
+    </div>
+
+    <!-- Comments Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;">
+              <input type="checkbox"
+                     id="select-all"
+                     onclick="toggleAll(this)" />
+            </th>
+            <th>Commenter</th>
+            <th>Post</th>
+            <th>Message</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="comments-table">
+          <tr>
+            <td colspan="6" style="text-align:center; padding:2rem;">
+              <div class="spinner" style="margin:0 auto;"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  // Protect this page
+  requireAdminAuth();
+
+  // Inject sidebar
+  document.getElementById('sidebar').innerHTML = renderSidebar('comments');
+
+  // Default status filter
+  let activeStatus = 'pending';
+
+  // ── Filter by Status ────────────────────────────────────
+  function filterStatus(status, btn) {
+    activeStatus = status;
+    document.querySelectorAll('.tag-badge')
+            .forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadComments();
+  }
+
+  // ── Select All Checkboxes ───────────────────────────────
+  function toggleAll(cb) {
+    document.querySelectorAll('.comment-cb')
+            .forEach(c => c.checked = cb.checked);
+  }
+
+  // ── Get Selected Comment IDs ────────────────────────────
+  function getSelectedIds() {
+    return [...document.querySelectorAll('.comment-cb:checked')]
+      .map(c => parseInt(c.value));
+  }
+
+  // ── Load Comments ───────────────────────────────────────
+  async function loadComments() {
+    const tbody = document.getElementById('comments-table');
+
+    // Show spinner
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align:center; padding:2rem;">
+          <div class="spinner" style="margin:0 auto;"></div>
+        </td>
+      </tr>`;
+
+    const res = await api(
+      `/comments/index.php?status=${activeStatus}`,
+      'GET', null, true
+    );
+
+    if (!res.success) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:red; padding:2rem;">
+            ${res.message}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Empty state
+    if (!res.data.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6"
+              style="text-align:center; color:var(--text-light); padding:2rem;">
+            No ${activeStatus} comments.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    // Render comment rows
+    tbody.innerHTML = res.data.map(c => `
+      <tr>
+        <!-- Checkbox -->
+        <td>
+          <input type="checkbox"
+                 class="comment-cb"
+                 value="${c.id}" />
+        </td>
+
+        <!-- Commenter Info -->
+        <td>
+          <div style="font-weight:600; font-size:0.875rem;">
+            ${c.name}
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-light);">
+            ${c.email}
+          </div>
+        </td>
+
+        <!-- Post Title -->
+        <td style="font-size:0.8rem; color:var(--text-mid); max-width:140px;">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${c.post_title || '—'}
+          </div>
+        </td>
+
+        <!-- Message -->
+        <td style="font-size:0.85rem; max-width:240px;">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${c.message}
+          </div>
+        </td>
+
+        <!-- Date -->
+        <td style="font-size:0.8rem; color:var(--text-light);">
+          ${formatDate(c.created_at)}
+        </td>
+
+        <!-- Actions -->
+        <td>
+          <div style="display:flex; gap:0.4rem;">
+            ${activeStatus === 'pending'
+              ? `<button class="btn btn-success btn-sm"
+                         onclick="approveComment(${c.id})">
+                   Approve
+                 </button>`
+              : ''}
+            <button class="btn btn-danger btn-sm"
+                    onclick="deleteComment(${c.id})">
+              Delete
+            </button>
+          </div>
+        </td>
+
+      </tr>
+    `).join('');
+  }
+
+  // ── Approve Single Comment ──────────────────────────────
+  async function approveComment(id) {
+    const res = await api(
+      `/comments/index.php?id=${id}`,
+      'PUT', null, true
+    );
+    showToast(
+      res.success ? 'Comment approved!' : res.message,
+      res.success ? 'success'           : 'error'
+    );
+    if (res.success) loadComments();
+  }
+
+  // ── Delete Single Comment ───────────────────────────────
+  async function deleteComment(id) {
+    if (!await confirmDialog('Delete this comment permanently?')) return;
+
+    const res = await api(
+      `/comments/index.php?id=${id}`,
+      'DELETE', null, true
+    );
+    showToast(
+      res.success ? 'Comment deleted' : res.message,
+      res.success ? 'success'         : 'error'
+    );
+    if (res.success) loadComments();
+  }
+
+  // ── Bulk Approve or Delete ──────────────────────────────
+  async function bulkAction(action) {
+    const ids = getSelectedIds();
+
+    // Check at least one selected
+    if (!ids.length) {
+      showToast('Select at least one comment first', 'error');
+      return;
+    }
+
+    // Confirm
+    if (!await confirmDialog(
+      `${action === 'approve' ? 'Approve' : 'Delete'} ${ids.length} comment(s)?`
+    )) return;
+
+    const res = await api(
+      '/admin/comments-bulk.php',
+      'POST',
+      { action, ids },
+      true
+    );
+
+    showToast(
+      res.success ? res.message : res.message,
+      res.success ? 'success'   : 'error'
+    );
+
+    if (res.success) loadComments();
+  }
+
+  // Initial load
+  loadComments();
+</script>
+</body>
+</html>

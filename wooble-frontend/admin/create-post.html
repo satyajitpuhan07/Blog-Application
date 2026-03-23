@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Post — Wooble Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/jpeg" href="../wooble_image/images.jpg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+
+    <!-- Page Header -->
+    <div class="admin-header flex justify-between items-center">
+      <div>
+        <h1>New Post</h1>
+        <p>Create and publish a new blog post</p>
+      </div>
+      <a href="posts.html" class="btn btn-ghost">← Back to Posts</a>
+    </div>
+
+    <!-- Form Card -->
+    <div style="background:white; border-radius:var(--radius);
+                border:1px solid var(--border);
+                padding:2rem; max-width:860px;">
+
+      <!-- Alert -->
+      <div id="alert"></div>
+
+      <!-- Title -->
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input id="title" class="form-control"
+               placeholder="Enter post title..."
+               style="font-size:1rem;" />
+      </div>
+
+      <!-- Tag and Status Row -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+        <div class="form-group">
+          <label class="form-label">Tag</label>
+          <select id="tag_id" class="form-control">
+            <option value="">— No Tag —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="status" class="form-control">
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Image Upload -->
+      <div class="form-group">
+        <label class="form-label">Post Image</label>
+        <div style="border:2px dashed var(--border); border-radius:var(--radius);
+                    padding:1.5rem; text-align:center; cursor:pointer;
+                    transition: border-color 0.2s;"
+             id="upload-area"
+             onclick="document.getElementById('image').click()"
+             ondragover="handleDragOver(event)"
+             ondrop="handleDrop(event)">
+
+          <!-- Preview -->
+          <div id="image-preview" class="hidden">
+            <img id="preview-img"
+                 style="max-height:200px; max-width:100%;
+                        border-radius:8px; margin-bottom:0.75rem;" />
+            <div style="font-size:0.8rem; color:var(--text-mid);" id="file-name"></div>
+            <button onclick="removeImage(event)"
+                    class="btn btn-danger btn-sm"
+                    style="margin-top:0.5rem;">
+              Remove Image
+            </button>
+          </div>
+
+          <!-- Placeholder -->
+          <div id="upload-placeholder">
+            <div style="font-size:2.5rem; margin-bottom:0.5rem;">🖼️</div>
+            <div style="font-weight:600; color:var(--text-dark); margin-bottom:0.25rem;">
+              Click to upload image
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-light);">
+              or drag and drop here
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-light); margin-top:0.5rem;">
+              JPG, PNG, GIF, WEBP — max 5MB
+            </div>
+          </div>
+
+        </div>
+        <!-- Hidden file input -->
+        <input type="file" id="image" accept="image/*"
+               style="display:none;"
+               onchange="previewImage(event)" />
+      </div>
+
+      <!-- Body -->
+      <div class="form-group">
+        <label class="form-label">Body *</label>
+        <textarea id="body" class="form-control"
+                  style="min-height:320px;
+                         font-family:'Plus Jakarta Sans', sans-serif;
+                         font-size:0.9rem;"
+                  placeholder="Write your post content here...">
+        </textarea>
+        <div style="font-size:0.75rem; color:var(--text-light); margin-top:0.4rem;">
+          You can use basic HTML tags like
+          &lt;b&gt;bold&lt;/b&gt;, &lt;i&gt;italic&lt;/i&gt;,
+          &lt;h2&gt;heading&lt;/h2&gt;
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:flex; gap:0.75rem;">
+        <button id="submit-btn" class="btn btn-primary btn-lg"
+                onclick="createPost('published')">
+          Publish Post
+        </button>
+        <button class="btn btn-outline btn-lg"
+                onclick="createPost('draft')">
+          Save as Draft
+        </button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="admin.js"></script>
+<script>
+  requireAdminAuth();
+  document.getElementById('sidebar').innerHTML = renderSidebar('create-post');
+
+  // ── Load Tags ───────────────────────────────────────────
+  async function loadTags() {
+    const res = await api('/tags/index.php');
+    if (!res.success) return;
+    const sel = document.getElementById('tag_id');
+    res.data.forEach(t => {
+      const opt       = document.createElement('option');
+      opt.value       = t.id;
+      opt.textContent = t.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  // ── Preview Image ───────────────────────────────────────
+  function previewImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Check size
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image must be less than 5MB', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('preview-img').src = e.target.result;
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('image-preview').classList.remove('hidden');
+      document.getElementById('upload-placeholder').classList.add('hidden');
+      document.getElementById('upload-area').style.borderColor = 'var(--blue-mid)';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── Drag and Drop ───────────────────────────────────────
+  function handleDragOver(e) {
+    e.preventDefault();
+    document.getElementById('upload-area').style.borderColor = 'var(--blue-mid)';
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+
+    // Put file into the input
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('image').files = dt.files;
+
+    // Trigger preview
+    previewImage({ target: { files: [file] } });
+  }
+
+  // ── Remove Image ────────────────────────────────────────
+  function removeImage(e) {
+    e.stopPropagation();
+    document.getElementById('image').value = '';
+    document.getElementById('preview-img').src = '';
+    document.getElementById('file-name').textContent = '';
+    document.getElementById('image-preview').classList.add('hidden');
+    document.getElementById('upload-placeholder').classList.remove('hidden');
+    document.getElementById('upload-area').style.borderColor = 'var(--border)';
+  }
+
+  // ── Create Post ─────────────────────────────────────────
+  async function createPost(forcedStatus = null) {
+    const title   = document.getElementById('title').value.trim();
+    const body    = document.getElementById('body').value.trim();
+    const tag_id  = document.getElementById('tag_id').value;
+    const status  = forcedStatus || document.getElementById('status').value;
+    const alertEl = document.getElementById('alert');
+    const btn     = document.getElementById('submit-btn');
+    const image   = document.getElementById('image').files[0];
+
+    if (!title || !body) {
+      alertEl.innerHTML = `
+        <div class="alert alert-error">Title and body are required.</div>`;
+      return;
+    }
+
+    btn.disabled    = true;
+    btn.textContent = 'Saving...';
+
+    // Use FormData because we are uploading a file
+    const formData = new FormData();
+    formData.append('title',  title);
+    formData.append('body',   body);
+    formData.append('status', status);
+    if (tag_id) formData.append('tag_id', tag_id);
+    if (image)  formData.append('image',  image);
+
+    try {
+      // Note: Do NOT set Content-Type header for FormData
+      const res = await fetch(
+        'http://localhost/Wooble_Blog_Api/api/posts/index.php',
+        {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + getToken() },
+          body: formData
+        }
+      );
+      const data = await res.json();
+
+      btn.disabled    = false;
+      btn.textContent = 'Publish Post';
+
+      if (data.success) {
+        showToast('Post created successfully!');
+        setTimeout(() => window.location.href = 'posts.html', 800);
+      } else {
+        alertEl.innerHTML = `
+          <div class="alert alert-error">${data.message}</div>`;
+      }
+    } catch (e) {
+      btn.disabled    = false;
+      btn.textContent = 'Publish Post';
+      alertEl.innerHTML = `
+        <div class="alert alert-error">Network error. Is your server running?</div>`;
+    }
+  }
+
+  loadTags();
+</script>
+</body>
+</html>

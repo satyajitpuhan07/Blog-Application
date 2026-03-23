@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="wooble_image/images.jpg">
+  <title>Blog - Proof of Work Platform for Careers | Wooble</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="navbar"></div>
+
+<!-- Hero Section -->
+<section class="hero">
+  <div style="position:relative; z-index:1;">
+    <div style="display:inline-block; background:rgba(255,255,255,0.12);
+                padding:0.35rem 1rem; border-radius:999px;
+                font-size:0.8rem; font-weight:600;
+                margin-bottom:1.25rem; letter-spacing:0.05em;">
+      ✦ WOOBLE RESOURCES
+    </div>
+    <h1>Discover Inspiring<br>Career Insights</h1>
+    <p>Real stories, expert knowledge, and valuable resources
+       from the Wooble community — written for students
+       and early professionals.</p>
+    <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+      <a href="blog.html" class="btn btn-primary btn-lg">Browse All Posts</a>
+      <a href="register.html" class="btn btn-outline btn-lg"
+         style="border-color:rgba(255,255,255,0.5); color:white;">
+        Join Wooble
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Latest Posts -->
+<section class="section">
+  <div class="container">
+    <div class="flex justify-between items-center" style="margin-bottom:1.5rem;">
+      <div>
+        <h2 style="font-size:1.5rem; font-weight:800; color:var(--text-dark);">Latest Posts</h2>
+        <p style="color:var(--text-mid); font-size:0.9rem;">Fresh from the Wooble community</p>
+      </div>
+      <a href="blog.html" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <div id="featured-posts" class="blog-grid">
+      <div class="loading-center" style="grid-column:1/-1;">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Browse by Topic -->
+<section style="background:white; padding:3rem 0; border-top:1px solid var(--border);">
+  <div class="container">
+    <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:1.25rem; color:var(--text-dark);">
+      Browse by Topic
+    </h2>
+    <div id="tags-list" style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+      <div class="loading-center"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Section -->
+<section style="background:linear-gradient(135deg, #eff6ff, #dbeafe);
+                padding:4rem 0; text-align:center;
+                border-top:1px solid var(--border);">
+  <div class="container">
+    <h2 style="font-size:2rem; font-weight:800; color:var(--blue-dark); margin-bottom:0.75rem;">
+      Ready to start your career journey?
+    </h2>
+    <p style="color:var(--text-mid); margin-bottom:2rem; font-size:1rem;">
+      Join thousands of students building proof of their skills on Wooble.
+    </p>
+    <a href="https://wooble.org" target="_blank" class="btn btn-primary btn-lg">
+      Explore Wooble.org →
+    </a>
+  </div>
+</section>
+
+<!-- Footer -->
+<div id="footer"></div>
+
+<script src="js/api.js"></script>
+<script>
+  // Inject navbar and footer
+  document.getElementById('navbar').innerHTML = renderNavbar('home');
+  document.getElementById('footer').innerHTML = renderFooter();
+
+  // Load latest 6 posts from API
+  async function loadFeatured() {
+    const res = await api('/posts/index.php?page=1');
+    const el  = document.getElementById('featured-posts');
+
+    if (!res.success || !res.data.posts.length) {
+      el.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center;
+                    color:var(--text-mid); padding:3rem;">
+          No posts published yet.
+        </div>`;
+      return;
+    }
+
+    el.innerHTML = res.data.posts.slice(0, 6).map(post => `
+      <div class="card blog-card"
+           onclick="window.location='post.html?slug=${post.slug}'">
+        ${post.image
+          ? `<img src="http://localhost/Wooble_Blog_Api/${post.image}"
+                  alt="${post.title}"
+                  class="blog-card-img"
+                  style="object-fit:cover;" />`
+          : `<div class="blog-card-img">📝</div>`
+        }
+        <div class="blog-card-body">
+          ${post.tag_name
+            ? `<span class="tag-badge">${post.tag_name}</span>`
+            : ''}
+          <div class="blog-card-title">${post.title}</div>
+          <div class="blog-card-excerpt">${post.excerpt || ''}...</div>
+          <div class="blog-card-meta">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            ${post.author_name}
+            <span>•</span>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            ${formatDate(post.created_at)}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Load all tags for topic browser
+  async function loadTags() {
+    const res = await api('/tags/index.php');
+    const el  = document.getElementById('tags-list');
+
+    if (!res.success || !res.data.length) {
+      el.innerHTML = `
+        <span style="color:var(--text-light); font-size:0.875rem;">
+          No tags yet.
+        </span>`;
+      return;
+    }
+
+    el.innerHTML = res.data.map(t => `
+      <a href="blog.html?tag_id=${t.id}" class="tag-badge"
+         style="padding:0.4rem 1rem; font-size:0.85rem; cursor:pointer;">
+        ${t.name}
+        <span style="opacity:0.7;">(${t.post_count})</span>
+      </a>
+    `).join('');
+  }
+
+  loadFeatured();
+  loadTags();
+</script>
+</body>
+</html>
