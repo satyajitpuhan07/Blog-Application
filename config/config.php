@@ -1,14 +1,14 @@
 <?php
 // App
 define('APP_NAME',     'Wooble Blog CMS');
-define('APP_BASE_URL', 'http://localhost/wooble-blog-api');
+define('APP_BASE_URL', 'http://localhost');
 define('APP_ENV',      'development');
 
-// Database
-define('DB_HOST', 'localhost');
-define('DB_USER', 'root');
-define('DB_PASS', '');
-define('DB_NAME', 'woobletestapi');
+// Database — uses Docker environment variables
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
+define('DB_NAME', getenv('DB_NAME') ?: 'woobletestapi');
 
 // JWT
 define('JWT_SECRET', 'wooble_super_secret_key_change_in_production');

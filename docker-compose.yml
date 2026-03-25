@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+
+  # PHP + Apache (Backend)
+  app:
+    build: .
+    ports:
+      - "80:80"
+    volumes:
+      - ./uploads:/var/www/html/uploads
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: woobletestapi
+      DB_USER: root
+      DB_PASS: root
+
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: woobletestapi
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database.sql:/docker-entrypoint-initdb.d/database.sql
+
+  # phpMyAdmin (optional but useful)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root
+
+volumes:
+  db_data:

@@ -1,5 +1,5 @@
 // ── API Config ────────────────────────────────────────────
-const API_BASE = 'http://localhost/Wooble_Blog_Api/api';
+const API_BASE = 'http://localhost/api';
 
 // ── Token Helpers ─────────────────────────────────────────
 function getToken()        { return localStorage.getItem('wooble_token'); }

@@ -239,7 +239,7 @@
     try {
       // Note: Do NOT set Content-Type header for FormData
       const res = await fetch(
-        'http://localhost/Wooble_Blog_Api/api/posts/index.php',
+        'http://localhost/api/posts/index.php',
         {
           method: 'POST',
           headers: { 'Authorization': 'Bearer ' + getToken() },
