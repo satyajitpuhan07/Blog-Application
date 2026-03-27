@@ -20,7 +20,7 @@ if ($method === 'GET') {
             FROM posts p
             LEFT JOIN users u ON p.author_id = u.id
             LEFT JOIN tags  t ON p.tag_id    = t.id
-            WHERE p.id = ? AND p.status = 'published'
+            WHERE p.id = ? AND p.status != 'deleted'
         ");
         $stmt->execute([(int)$_GET['id']]);
         $post = $stmt->fetch();

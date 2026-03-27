@@ -49,7 +49,7 @@
   // ── Load Post + Tags ────────────────────────────────────
   async function loadData() {
     const [postRes, tagsRes] = await Promise.all([
-      api(`/posts/index.php?id=${postId}`, 'GET', null, false),
+      api(`/posts/index.php?id=${postId}`, 'GET', null, true),
       api('/tags/index.php')
     ]);
 
@@ -64,7 +64,7 @@
     const p = postRes.data;
 
     // Base URL for images
-    const imgBase = 'http://localhost/Wooble_Blog_Api/';
+    const imgBase = 'http://localhost/';
 
     document.getElementById('app').innerHTML = `
       <div style="background:white; border-radius:var(--radius);
